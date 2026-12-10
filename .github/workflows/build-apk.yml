@@ -8,6 +8,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Find project (unzips koraput_bazaar.zip if present)
+        id: proj
+        run: |
+          if [ -f koraput_bazaar.zip ]; then unzip -oq koraput_bazaar.zip -d _unz; fi
+          P=$(find . -name pubspec.yaml -path '*' -not -path './_unz/*/.*' | xargs grep -l "name: koraput_bazaar" | head -1 | xargs dirname)
+          if [ -z "$P" ] || [ ! -f "$P/lib/main.dart" ]; then echo "Project files missing"; ls -R | head -50; exit 1; fi
+          echo "dir=$P" >> $GITHUB_OUTPUT
+          echo "Project dir: $P"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -16,15 +24,21 @@ jobs:
         with:
           flutter-version: '3.24.0'
           channel: stable
-      - name: Generate Android scaffold (keeps existing files)
+      - name: Generate Android scaffold
+        working-directory: ${{ steps.proj.outputs.dir }}
         run: flutter create --platforms=android --org com.koraput --project-name koraput_bazaar .
       - name: Set Android minSdk to 23
+        working-directory: ${{ steps.proj.outputs.dir }}
         run: |
           sed -i -E 's/minSdk(Version)? ?=? ?flutter\.minSdkVersion/minSdk = 23/' android/app/build.gradle*
           grep -nE "minSdk|compileSdk" android/app/build.gradle*
-      - run: flutter pub get
-      - run: flutter build apk --release
+      - name: Build
+        working-directory: ${{ steps.proj.outputs.dir }}
+        run: |
+          flutter pub get
+          flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
           name: koraput-bazaar-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: ${{ steps.proj.outputs.dir }}/build/app/outputs/flutter-apk/app-release.apk
+          
