@@ -22,7 +22,7 @@ jobs:
           java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24.0'
+          flutter-version: '3.27.4'
           channel: stable
       - name: Generate Android scaffold
         working-directory: ${{ steps.proj.outputs.dir }}
@@ -32,6 +32,12 @@ jobs:
         run: |
           sed -i -E 's/minSdk(Version)? ?=? ?flutter\.minSdkVersion/minSdk = 23/' android/app/build.gradle*
           grep -nE "minSdk|compileSdk" android/app/build.gradle*
+      - name: Update Kotlin plugin version
+        working-directory: ${{ steps.proj.outputs.dir }}
+        run: |
+          sed -i -E 's/(org\.jetbrains\.kotlin\.android"? *version *"?)[0-9.]+/\12.0.21/' android/settings.gradle* || true
+          sed -i -E "s/ext\.kotlin_version *= *'[0-9.]+'/ext.kotlin_version = '2.0.21'/" android/build.gradle* || true
+          grep -rnE "kotlin" android/settings.gradle* android/build.gradle* | head
       - name: Build
         working-directory: ${{ steps.proj.outputs.dir }}
         run: |
@@ -41,4 +47,3 @@ jobs:
         with:
           name: koraput-bazaar-apk
           path: ${{ steps.proj.outputs.dir }}/build/app/outputs/flutter-apk/app-release.apk
-          
