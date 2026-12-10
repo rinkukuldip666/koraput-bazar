@@ -20,6 +20,10 @@ jobs:
             cp -r temp_unzip/. .
           fi
           rm -rf temp_unzip
+          # Claude ka code bacha lo
+          cp -r lib /tmp/my_lib
+          cp pubspec.yaml /tmp/my_pubspec.yaml || true
+          cp -r api /tmp/my_api || true
           ls -la
 
       - name: Setup Java 17
@@ -33,7 +37,20 @@ jobs:
           flutter-version: '3.24.0'
           channel: 'stable'
 
-      - run: flutter create . --project-name koraput_bazar --platforms=android
+      - name: Create Android folder only, without deleting code
+        run: |
+          mkdir -p /tmp/empty_app
+          cd /tmp/empty_app
+          flutter create --project-name koraput_bazar --platforms=android temp_app
+          cp -r temp_app/android $GITHUB_WORKSPACE/android
+          cd $GITHUB_WORKSPACE
+          # Claude ka code wapas lao
+          rm -rf lib
+          cp -r /tmp/my_lib lib
+          cp /tmp/my_pubspec.yaml pubspec.yaml || true
+          cp -r /tmp/my_api api || true
+          ls lib/
+
       - run: flutter pub get
       - run: flutter build apk --release
 
