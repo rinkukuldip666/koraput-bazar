@@ -38,6 +38,16 @@ jobs:
           sed -i -E 's/(org\.jetbrains\.kotlin\.android"? *version *"?)[0-9.]+/\12.0.21/' android/settings.gradle* || true
           sed -i -E "s/ext\.kotlin_version *= *'[0-9.]+'/ext.kotlin_version = '2.0.21'/" android/build.gradle* || true
           grep -rnE "kotlin" android/settings.gradle* android/build.gradle* | head
+      - name: Add Google Services plugin and fixed signing key
+        working-directory: ${{ steps.proj.outputs.dir }}
+        run: |
+          # register google-services plugin
+          sed -i -E '/org\.jetbrains\.kotlin\.android/a\    id "com.google.gms.google-services" version "4.4.2" apply false' android/settings.gradle
+          sed -i -E '/dev\.flutter\.flutter-gradle-plugin/a\    id "com.google.gms.google-services"' android/app/build.gradle
+          # use fixed keystore for signing (so SHA-1 never changes)
+          sed -i -E 's/^( *)buildTypes \{/\1signingConfigs {\n\1    debug {\n\1        storeFile file("koraput.jks")\n\1        storePassword "koraput123"\n\1        keyAlias "koraput"\n\1        keyPassword "koraput123"\n\1    }\n\1}\n\1buildTypes {/' android/app/build.gradle
+          cat android/settings.gradle | grep -n "id "
+          cat android/app/build.gradle
       - name: Build
         working-directory: ${{ steps.proj.outputs.dir }}
         run: |
