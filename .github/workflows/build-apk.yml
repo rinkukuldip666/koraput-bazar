@@ -18,9 +18,9 @@ jobs:
           channel: stable
       - name: Generate Android scaffold (keeps existing files)
         run: flutter create --platforms=android --org com.koraput --project-name koraput_bazaar .
-      - name: Set Android SDK versions
+      - name: Set Android minSdk to 23
         run: |
-          sed -i -E 's/minSdk(Version)? ?=? ?flutter\.minSdkVersion/minSdk = 23/; s/compileSdk(Version)? ?=? ?flutter\.compileSdkVersion/compileSdk = 35/' android/app/build.gradle*
+          sed -i -E 's/minSdk(Version)? ?=? ?flutter\.minSdkVersion/minSdk = 23/' android/app/build.gradle*
           grep -nE "minSdk|compileSdk" android/app/build.gradle*
       - run: flutter pub get
       - run: flutter build apk --release
